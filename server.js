@@ -44,6 +44,32 @@ async function cekPassword(pw, simpan) {
   const a = Buffer.from(h, "hex");
   return a.length === hh.length && crypto.timingSafeEqual(a, hh);
 }
+
+let siap = null;
+function siapkanServer() {
+  if (!siap) {
+    siap = (async () => {
+      await pool.query(fs.readFileSync(path.join(__dirname, "db", "schema.sql"), "utf8"));
+      await pool.query(fs.readFileSync(path.join(__dirname, "db", "seed.sql"), "utf8"));
+      HASH_PALSU = await hashPassword("password-palsu");
+    })().catch(err => {
+      siap = null;
+      throw err;
+    });
+  }
+  return siap;
+}
+
+app.use(async (req, res, next) => {
+  try {
+    await siapkanServer();
+    next();
+  } catch (err) {
+    console.error("Gagal menyiapkan database:", err.message);
+    res.status(500).json({ error: "Database belum siap." });
+  }
+});
+
 const sha = t => crypto.createHash("sha256").update(t).digest("hex");
 function ambilCookie(req, nama) {
   for (const p of (req.headers.cookie || "").split(";")) {
@@ -306,16 +332,16 @@ app.get("/api/pesanan/:kode", wajibMasuk(async (req, res) => {
   });
 }));
 
-async function mulai() {
-  try {
-    await pool.query(fs.readFileSync(path.join(__dirname, "db", "schema.sql"), "utf8"));
-    await pool.query(fs.readFileSync(path.join(__dirname, "db", "seed.sql"), "utf8"));
-    HASH_PALSU = await hashPassword("password-palsu");
-  } catch (err) {
-    console.error("Gagal terhubung atau menyiapkan database PostgreSQL:\n  " + err.message);
-    console.error("Periksa: PostgreSQL sudah jalan? Database sudah dibuat? DATABASE_URL di file .env sudah benar?");
-    process.exit(1);
-  }
-  app.listen(PORT, () => console.log(`jeyshop berjalan di http://localhost:${PORT}`));
+if (process.env.VERCEL) {
+  module.exports = app;
+} else {
+  siapkanServer()
+    .then(() => {
+      app.listen(PORT, () => console.log(`jeyshop berjalan di http://localhost:${PORT}`));
+    })
+    .catch(err => {
+      console.error("Gagal terhubung atau menyiapkan database PostgreSQL:\n  " + err.message);
+      console.error("Periksa: PostgreSQL sudah jalan? Database sudah dibuat? DATABASE_URL di file .env sudah benar?");
+      process.exit(1);
+    });
 }
-mulai();
