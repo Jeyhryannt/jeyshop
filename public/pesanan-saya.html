@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pesanan saya - jeyshop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"></head>
+<body><header id="navbar"></header>
+<main>
+  <nav class="remah"><a href="index.html">Beranda</a> &nbsp;/&nbsp; Pesanan saya</nav>
+  <h1 class="judul-h">Pesanan saya</h1>
+  <div class="daftar-pesanan" id="isi"></div>
+</main>
+<footer id="footer"></footer>
+<script src="js/app.js"></script>
+<script>
+const STATUS = {dibayar: "Dibayar", dikemas: "Dikemas", dikirim: "Dikirim", diterima: "Diterima"};
+onReady(() => {
+  if (!wajibLogin("Masuk dulu untuk melihat pesananmu.")) return;
+  const isi = document.getElementById("isi");
+  fetch("/api/pesanan").then(r => r.ok ? r.json() : Promise.reject()).then(daftar => {
+    if (!daftar.length) { isi.innerHTML = '<p class="kosong">Kamu belum punya pesanan. <a class="biru" href="katalog.html">Mulai belanja</a></p>'; return; }
+    const total = daftar.reduce((a, o) => a + o.total, 0);
+    isi.innerHTML = `<p class="ringkas-pesanan">${daftar.length} pesanan, total belanja ${rp(total)}</p>` + daftar.map(o => `
+      <section class="kartu-b pesanan-kartu">
+        <div class="pesanan-kepala"><div><b>${esc(o.kode)}</b><span class="abu">${new Date(o.dibuat_pada).toLocaleString("id-ID", {dateStyle: "long", timeStyle: "short"})}</span></div>
+          <span class="badge ${esc(o.status)}">${esc(STATUS[o.status] || o.status)}</span></div>
+        <div class="garis-h"></div>
+        ${o.items.map(i => `<div class="mini"><div class="foto-kecil"><img src="${esc(i.gambar)}" alt="${esc(i.nama)}"></div><div class="ket"><b>${esc(i.nama)}</b><span>${i.warna ? esc(i.warna) + " " : ""}x${i.qty}</span></div><b>${rp(i.harga * i.qty)}</b></div>`).join("")}
+        <div class="garis-h"></div>
+        <div class="baris total"><span>Total</span><b>${rp(o.total)}</b></div>
+        <a class="btn garis" href="pesanan.html?kode=${encodeURIComponent(o.kode)}">Lihat detail</a>
+      </section>`).join("");
+  }).catch(() => { isi.innerHTML = '<p class="kosong">Pesanan tidak bisa dimuat. Coba muat ulang halaman.</p>'; });
+});
+</script>
+</body></html>

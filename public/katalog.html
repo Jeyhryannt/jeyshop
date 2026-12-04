@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semua koleksi - jeyshop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header id="navbar"></header>
+<main>
+  <nav class="remah"><a href="index.html">Beranda</a> &nbsp;/&nbsp; Produk &nbsp;/&nbsp; Semua koleksi</nav>
+  <section class="banner">
+    <h1>Semua koleksi handmade</h1>
+    <p>Pilih gelang, anting, dan hiasan rumah favoritmu</p>
+  </section>
+  <div class="katalog">
+    <form class="filter" id="filter">
+      <h3>Kategori</h3>
+      <label><input type="checkbox" name="kat" value="gelang"> Gelang</label>
+      <label><input type="checkbox" name="kat" value="anting"> Anting</label>
+      <label><input type="checkbox" name="kat" value="hiasan"> Hiasan rumah</label>
+      <h3>Rentang harga</h3>
+      <div class="harga-range">
+        <input id="min" inputmode="numeric" placeholder="Rp 0" aria-label="Harga minimum">
+        <input id="max" inputmode="numeric" placeholder="Rp 200.000" aria-label="Harga maksimum">
+      </div>
+      <h3>Urutkan</h3>
+      <select id="urut" aria-label="Urutkan produk">
+        <option value="terlaris">Terlaris</option>
+        <option value="termurah">Harga terendah</option>
+        <option value="termahal">Harga tertinggi</option>
+        <option value="nama">Nama A-Z</option>
+      </select>
+      <button class="btn" type="submit">Terapkan filter</button>
+    </form>
+    <div class="daftar" id="daftar">
+      <div class="grid tiga" id="produk"></div>
+      <div class="halaman" id="halaman"></div>
+    </div>
+  </div>
+</main>
+<footer id="footer"></footer>
+<script src="js/app.js"></script>
+<script>
+const PER_HALAMAN = 6; /* ubah ke 3 untuk melihat pagination dengan 6 produk */
+const params = new URLSearchParams(location.search);
+const s = {kat: [], min: 0, max: Infinity, urut: "terlaris", q: (params.get("q") || "").toLowerCase().trim(), hal: 1};
+const angka = v => parseInt(String(v).replace(/\D/g, "")) || 0;
+
+const kat = params.get("kat");
+if (kat) { const c = document.querySelector(`input[name=kat][value="${kat}"]`); if (c) { c.checked = true; s.kat = [kat]; } }
+document.addEventListener("DOMContentLoaded", () => { const q = document.querySelector(".cari"); if (q) q.value = params.get("q") || ""; });
+
+function tampil() {
+  let data = PRODUCTS.filter(p => (!s.kat.length || s.kat.includes(p.kat)) && p.harga >= s.min && p.harga <= s.max && p.nama.toLowerCase().includes(s.q));
+  if (s.urut === "termurah") data.sort((a, b) => a.harga - b.harga);
+  else if (s.urut === "termahal") data.sort((a, b) => b.harga - a.harga);
+  else if (s.urut === "nama") data.sort((a, b) => a.nama.localeCompare(b.nama));
+  else data.sort((a, b) => b.terjual - a.terjual);
+  const total = Math.max(1, Math.ceil(data.length / PER_HALAMAN));
+  s.hal = Math.min(s.hal, total);
+  const hal = data.slice((s.hal - 1) * PER_HALAMAN, s.hal * PER_HALAMAN);
+  document.getElementById("produk").innerHTML = hal.length ? hal.map(productCard).join("") : "";
+  const kosong = document.getElementById("produk");
+  if (!hal.length) kosong.innerHTML = '<p class="kosong" style="grid-column:1/-1">Produk tidak ditemukan. Coba ubah filter atau kata kunci.</p>';
+  let h = "";
+  if (total > 1) {
+    for (let i = 1; i <= total; i++) h += `<button class="hal${i === s.hal ? " aktif" : ""}" data-h="${i}">${i}</button>`;
+    if (s.hal < total) h += `<button class="hal" data-h="${s.hal + 1}">Selanjutnya</button>`;
+  }
+  document.getElementById("halaman").innerHTML = h;
+}
+
+document.getElementById("filter").addEventListener("submit", e => {
+  e.preventDefault();
+  s.kat = [...document.querySelectorAll("input[name=kat]:checked")].map(c => c.value);
+  s.min = angka(document.getElementById("min").value);
+  s.max = angka(document.getElementById("max").value) || Infinity;
+  s.urut = document.getElementById("urut").value;
+  s.hal = 1;
+  tampil();
+});
+document.getElementById("halaman").addEventListener("click", e => {
+  const b = e.target.closest("[data-h]"); if (!b) return;
+  s.hal = +b.dataset.h; tampil();
+  document.getElementById("daftar").scrollIntoView({block: "start"});
+});
+onReady(tampil);
+</script>
+</body>
+</html>

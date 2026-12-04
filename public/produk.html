@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Detail produk - jeyshop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"></head>
+<body><header id="navbar"></header>
+<main id="isi"></main>
+<footer id="footer"></footer>
+<script src="js/app.js"></script>
+<script>
+onReady(() => {
+const p = cari(+new URLSearchParams(location.search).get("id") || 1);
+const isi = document.getElementById("isi");
+if (!p) {
+  isi.innerHTML = '<p class="kosong">Produk tidak ditemukan. <a class="biru" href="katalog.html">Kembali ke katalog</a></p>';
+} else {
+  document.title = p.nama + " - jeyshop";
+  let warna = p.warna[0] || "", qty = 1;
+  const serupa = [...PRODUCTS.filter(x => x.kat === p.kat && x.id !== p.id), ...PRODUCTS.filter(x => x.kat !== p.kat)].slice(0, 4);
+  const ulasan = [["Rina", "Bagus banget dan rapi, persis seperti di foto."], ["Dimas", "Cocok untuk kado, dibungkus dengan manis."], ["Sari", "Pengiriman cepat, nyaman dipakai."]];
+  isi.innerHTML = `
+  <nav class="remah"><a href="index.html">Beranda</a> &nbsp;/&nbsp; <a href="katalog.html">Produk</a> &nbsp;/&nbsp; <a href="katalog.html?kat=${p.kat}">${KAT[p.kat]}</a> &nbsp;/&nbsp; ${p.nama}</nav>
+  <section class="detail">
+    <div class="foto-besar"><img src="${p.gambar}" alt="${p.nama}"></div>
+    <div class="info-p">
+      <h1>${p.nama}</h1>
+      <span class="meta2">${p.rating} dari 5 &nbsp;|&nbsp; 120 ulasan &nbsp;|&nbsp; Terjual 340</span>
+      <div class="harga-besar">${rp(p.harga)}</div>
+      <b>Pilih warna</b>
+      <div class="chips" id="chips">${p.warna.map((w, i) => `<button type="button" class="chip${i ? "" : " aktif"}">${w}</button>`).join("")}</div>
+      <b>Deskripsi</b>
+      <p class="desk">${p.deskripsi || ""}</p>
+    </div>
+    <aside class="kartu-b beli">
+      <span class="abu">Atur jumlah</span>
+      <div class="stepper"><button type="button" id="kurang" aria-label="Kurangi">-</button><span id="qty">1</span><button type="button" id="tambah" aria-label="Tambah">+</button></div>
+      <div class="baris"><span class="abu">Subtotal</span><b class="m" id="sub">${rp(p.harga)}</b></div>
+      <button type="button" class="btn penuh" id="keranjang">Tambah ke keranjang</button>
+      <button type="button" class="btn garis penuh" id="beli">Beli sekarang</button>
+    </aside>
+  </section>
+  <section class="bagian"><h2 class="h2k">Ulasan pembeli</h2>
+    <div class="ulasan-grid">${ulasan.map(u => `<div class="ul"><b>${u[0]}</b><span class="bintang">Bintang 5 dari 5</span><p>${u[1]}</p></div>`).join("")}</div>
+  </section>
+  <section class="bagian serupa"><h2 class="h2k">Produk serupa</h2><div class="grid">${serupa.map(productCard).join("")}</div></section>`;
+
+  const ubah = () => { const q = document.getElementById("qty"), s = document.getElementById("sub"); q.textContent = qty; s.textContent = rp(p.harga * qty); denyut(q); denyut(s); };
+  document.getElementById("chips").addEventListener("click", e => {
+    const c = e.target.closest(".chip"); if (!c) return;
+    document.querySelectorAll(".chip").forEach(x => x.classList.remove("aktif"));
+    c.classList.add("aktif"); warna = c.textContent;
+  });
+  document.getElementById("kurang").onclick = () => { qty = Math.max(1, qty - 1); ubah(); };
+  document.getElementById("tambah").onclick = () => { qty++; ubah(); };
+  /* Harus login dulu. Pilihan (jumlah dan warna) disimpan sementara dan dilanjutkan setelah masuk. */
+  const butuhMasuk = aksi => {
+    try { sessionStorage.setItem("jeyshop_tunda", JSON.stringify({id: p.id, qty, warna, aksi})); } catch(e){}
+    location.href = "masuk.html?kembali=" + encodeURIComponent("produk.html?id=" + p.id) + "&pesan=" +
+      encodeURIComponent(aksi === "beli" ? "Masuk dulu untuk membeli produk ini." : "Masuk dulu untuk menambahkan ke keranjang.");
+  };
+  document.getElementById("keranjang").onclick = () => {
+    if (!window.user) return butuhMasuk("keranjang");
+    Cart.add(p.id, qty, warna); toast(`${p.nama} (${warna}) ditambahkan ke keranjang`);
+  };
+  document.getElementById("beli").onclick = () => {
+    if (!window.user) return butuhMasuk("beli");
+    Cart.add(p.id, qty, warna); location.href = "checkout.html";
+  };
+  let tunda = null;
+  try { tunda = JSON.parse(sessionStorage.getItem("jeyshop_tunda")); sessionStorage.removeItem("jeyshop_tunda"); } catch(e){}
+  if (tunda && window.user && tunda.id === p.id) {
+    Cart.add(p.id, tunda.qty, tunda.warna);
+    if (tunda.aksi === "beli") location.href = "checkout.html";
+    else toast(`${p.nama} (${tunda.warna}) ditambahkan ke keranjang`);
+  }
+}
+});
+</script>
+</body></html>

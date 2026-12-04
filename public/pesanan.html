@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pesanan - jeyshop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"></head>
+<body><header id="navbar"></header>
+<main id="isi"></main>
+<footer id="footer"></footer>
+<script src="js/app.js"></script>
+<script>
+const isi = document.getElementById("isi");
+const kode = new URLSearchParams(location.search).get("kode");
+const kosong = () => { isi.innerHTML = '<p class="kosong" style="padding:96px 0">Pesanan tidak ditemukan. <a class="biru" href="katalog.html">Mulai belanja</a></p>'; };
+onReady(() => {
+if (!wajibLogin("Masuk dulu untuk melihat pesanan.")) return;
+if (!kode) return kosong();
+fetch("/api/pesanan/" + encodeURIComponent(kode)).then(r => r.ok ? r.json() : Promise.reject()).then(o => {
+  const wa = `https://wa.me/${WA_PENJUAL}?text=${encodeURIComponent("Halo jeyshop, saya mau tanya pesanan " + o.kode)}`;
+  const dl = (a, b) => `<div class="dl"><small>${a}</small><span>${b}</span></div>`;
+  const tahap = ["dibayar", "dikemas", "dikirim", "diterima"], aktif = tahap.indexOf(o.status);
+  isi.innerHTML = `
+  <section class="sukses"><h1>Pesanan berhasil dibuat</h1><p>Terima kasih sudah belanja di jeyshop. Pesananmu segera kami kemas.</p></section>
+  <div class="dua" style="padding-bottom:96px">
+    <section class="kartu-b kolom" style="gap:18px">
+      <h3>Order ID: ${o.kode}</h3>
+      <div class="langkah">${["Dibayar", "Dikemas", "Dikirim", "Diterima"].map((t, i) => `<div class="${i <= aktif ? "on" : ""}"><i>${i + 1}</i>${t}</div>`).join("")}</div>
+      <div class="garis-h"></div>
+      ${o.items.map(i => `<div class="mini"><div class="foto-kecil"><img src="${i.gambar}" alt="${i.nama}"></div><div class="ket"><b>${i.nama}</b><span>${i.warna ? i.warna + " " : ""}x${i.qty}</span></div><b>${rp(i.harga * i.qty)}</b></div>`).join("")}
+      <div class="garis-h"></div>
+      <div class="baris total"><span>Total dibayar</span><b>${rp(o.total)}</b></div>
+    </section>
+    <aside class="kartu-b kanan" style="gap:12px">
+      <h3>Info pengiriman</h3>
+      ${dl("Penerima", esc(o.nama))}${dl("Alamat", esc(o.alamat))}${dl("Kurir", esc(o.kurir))}${dl("Pembayaran", esc(o.pembayaran))}${o.lat != null ? dl("Titik lokasi", `<a class="biru" href="https://www.openstreetmap.org/?mlat=${Number(o.lat)}&mlon=${Number(o.lng)}#map=17/${Number(o.lat)}/${Number(o.lng)}" target="_blank" rel="noopener">Lihat di peta</a>`) : ""}
+      <a class="btn garis penuh" href="${wa}" target="_blank" rel="noopener">Hubungi penjual</a>
+      <a class="btn garis penuh" href="pesanan-saya.html">Semua pesanan saya</a>
+      <a class="btn penuh" href="katalog.html">Lanjut belanja</a>
+    </aside>
+  </div>`;
+}).catch(kosong);
+});
+</script>
+</body></html>

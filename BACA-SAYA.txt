@@ -1,0 +1,47 @@
+CARA MENJALANKAN WEB JEYSHOP (Express + PostgreSQL)
+===================================================
+Yang dibutuhkan: Node.js 18 atau lebih baru, dan PostgreSQL yang sudah terpasang.
+
+1. Buat database kosong bernama "jeyshop".
+   - Lewat pgAdmin: klik kanan Databases > Create > Database > nama: jeyshop
+   - atau lewat terminal:  createdb -U postgres jeyshop
+2. Salin file ".env.example" menjadi ".env", lalu isi DATABASE_URL sesuai PostgreSQL kamu:
+     DATABASE_URL=postgresql://postgres:PASSWORDMU@localhost:5432/jeyshop
+3. Buka terminal di folder ini, lalu jalankan:
+     npm install
+     npm start
+   Tabel dan data produk dibuat otomatis saat server pertama kali jalan.
+4. Buka http://localhost:3000 di browser.
+
+GAMBAR
+Export gambar dari Figma (format JPG) ke folder public/images dengan nama:
+  baner_1.jpg  gb1.jpg  gb2.jpg  gb3.jpg  gb4.jpg  gb5.jpg  gb6.jpg
+Tanpa gambar web tetap jalan, hanya kotak fotonya kosong.
+
+DATABASE (file db/schema.sql)
+  kategori      -> gelang, anting, hiasan rumah
+  produk        -> nama, harga, kategori, gambar, rating, terjual, deskripsi
+  produk_warna  -> pilihan warna tiap produk
+  voucher       -> kode voucher (contoh: JEYSHOP10 = diskon 10%)
+  pesanan       -> data pembeli, kurir, pembayaran, subtotal, diskon, ongkir, total, status
+  item_pesanan  -> isi tiap pesanan (relasi ke pesanan dan produk)
+Cek isi database:  SELECT * FROM pesanan;   SELECT * FROM item_pesanan;
+
+API (server.js)
+  GET  /api/produk          daftar produk
+  GET  /api/voucher/:kode   cek voucher
+  POST /api/pesanan         buat pesanan (total dihitung ulang di server)
+  GET  /api/pesanan/:kode   detail pesanan
+
+CATATAN
+- Gratis ongkir otomatis untuk subtotal minimal Rp 100.000.
+- Nomor WhatsApp penjual: ubah WA_PENJUAL di public/js/app.js (awali 62).
+- Tambah produk baru: tambah baris di db/seed.sql (atau INSERT langsung ke tabel produk).
+
+HOSTING GRATIS
+Karena ada server dan database, web ini tidak bisa di hosting statis biasa.
+  1. Database: buat proyek di Neon (neon.com), salin connection string-nya.
+  2. Server: upload folder ini ke GitHub, buat "Web Service" di Render dari repo itu.
+     Build command: npm install     Start command: npm start
+     Environment variable: DATABASE_URL = connection string dari Neon
+  Server gratis akan "tidur" kalau lama tidak dipakai, jadi akses pertama bisa lambat.

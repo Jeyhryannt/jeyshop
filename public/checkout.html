@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Checkout - jeyshop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"></head>
+<body><header id="navbar"></header>
+<main>
+  <nav class="remah"><a href="index.html">Beranda</a> &nbsp;/&nbsp; <a href="keranjang.html">Keranjang</a> &nbsp;/&nbsp; Checkout</nav>
+  <h1 class="judul-h">Checkout</h1>
+  <div id="kosong"></div>
+  <form class="dua" id="form">
+    <div class="kolom">
+      <section class="kartu-b"><h3>Detail pengiriman</h3>
+        <div class="dua-k">
+          <label class="f">Nama lengkap<input name="nama" required placeholder="Nama penerima"></label>
+          <label class="f">Nomor WhatsApp<input name="wa" required pattern="08[0-9]{8,12}" inputmode="tel" placeholder="08xx xxxx xxxx" title="Awali dengan 08, lalu 8 sampai 12 angka"></label>
+        </div>
+        <div class="peta-blok">
+          <b>Tentukan lokasi di peta</b>
+          <span class="abu" style="font-size:13px">Geser pin atau klik peta, alamat akan terisi otomatis.</span>
+          <div class="cari-peta">
+            <input id="cari-lokasi" type="search" placeholder="Cari alamat atau tempat, misalnya: Polmed Medan" aria-label="Cari lokasi">
+            <button type="button" class="btn garis" id="btn-cari">Cari</button>
+            <button type="button" class="btn garis" id="btn-lokasi">Lokasi saya</button>
+          </div>
+          <ul class="hasil-cari" id="hasil-cari" hidden></ul>
+          <div class="peta" id="peta" role="application" aria-label="Peta untuk memilih lokasi pengiriman"></div>
+          <p class="status-peta" id="status-peta" role="status"></p>
+        </div>
+        <input type="hidden" name="lat"><input type="hidden" name="lng">
+        <label class="f">Alamat lengkap<input name="alamat" required placeholder="Nama jalan, nomor rumah, RT/RW"></label>
+        <div class="tiga-k">
+          <label class="f">Provinsi<input name="prov" id="prov" list="daftar-prov" required maxlength="50" placeholder="Pilih atau ketik provinsi"></label>
+          <label class="f">Kota / kabupaten<input name="kota" id="kota" required maxlength="50" placeholder="Contoh: Medan"></label>
+          <label class="f">Kode pos<input name="pos" required pattern="[0-9]{5}" inputmode="numeric" placeholder="Contoh: 22111" title="Kode pos 5 angka"></label>
+        </div>
+        <datalist id="daftar-prov"></datalist>
+        <label class="f">Catatan untuk penjual (opsional)<input name="catatan" placeholder="Contoh: tolong bungkus kado"></label>
+      </section>
+      <section class="kartu-b"><h3>Pilih kurir</h3>
+        <label class="opsi"><input type="radio" name="kurir" value="jne" checked> JNE Reguler | Rp 15.000 | 2-3 hari</label>
+        <label class="opsi"><input type="radio" name="kurir" value="jnt"> J&amp;T Express | Rp 17.000 | 2-3 hari</label>
+      </section>
+      <section class="kartu-b"><h3>Metode pembayaran</h3>
+        <label class="opsi"><input type="radio" name="bayar" value="transfer" checked> Transfer bank</label>
+        <label class="opsi"><input type="radio" name="bayar" value="ewallet"> E-wallet (DANA, OVO, GoPay)</label>
+        <label class="opsi"><input type="radio" name="bayar" value="cod"> Bayar di tempat (COD)</label>
+      </section>
+    </div>
+    <aside class="kartu-b kanan" id="ringkasan"></aside>
+  </form>
+</main>
+<footer id="footer"></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="js/app.js"></script>
+<script>
+const form = document.getElementById("form");
+const PROVINSI = ["Aceh","Sumatera Utara","Sumatera Barat","Riau","Kepulauan Riau","Jambi","Sumatera Selatan","Kepulauan Bangka Belitung","Bengkulu","Lampung","DKI Jakarta","Banten","Jawa Barat","Jawa Tengah","DI Yogyakarta","Jawa Timur","Bali","Nusa Tenggara Barat","Nusa Tenggara Timur","Kalimantan Barat","Kalimantan Tengah","Kalimantan Selatan","Kalimantan Timur","Kalimantan Utara","Sulawesi Utara","Gorontalo","Sulawesi Tengah","Sulawesi Barat","Sulawesi Selatan","Sulawesi Tenggara","Maluku","Maluku Utara","Papua","Papua Barat","Papua Barat Daya","Papua Tengah","Papua Pegunungan","Papua Selatan"];
+document.getElementById("daftar-prov").innerHTML = PROVINSI.map(p => `<option value="${p}">`).join("");
+
+/* ===== Peta: pilih lokasi, alamat terisi otomatis ===== */
+const PUSAT = [3.5952, 98.6722]; /* Medan */
+let peta = null, pin = null, permintaan = 0;
+const statusPeta = t => { document.getElementById("status-peta").textContent = t; };
+function mulaiPeta() {
+  if (peta) return;
+  if (!window.L) { statusPeta("Peta tidak bisa dimuat (periksa koneksi internet). Isi alamat secara manual."); return; }
+  L.Icon.Default.imagePath = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/";
+  peta = L.map("peta").setView(PUSAT, 13);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: "&copy; OpenStreetMap"}).addTo(peta);
+  pin = L.marker(PUSAT, {draggable: true}).addTo(peta);
+  pin.on("dragend", () => { const p = pin.getLatLng(); pilihTitik(p.lat, p.lng); });
+  peta.on("click", e => { pin.setLatLng(e.latlng); pilihTitik(e.latlng.lat, e.latlng.lng); });
+  setTimeout(() => peta.invalidateSize(), 250);
+}
+function taruhPin(lat, lng) {
+  if (!peta) return;
+  pin.setLatLng([lat, lng]);
+  if (peta.setView) peta.setView([lat, lng], 17);
+}
+async function pilihTitik(lat, lng) {
+  form.elements.lat.value = lat.toFixed(6); form.elements.lng.value = lng.toFixed(6);
+  const no = ++permintaan;
+  statusPeta("Mencari alamat di titik ini...");
+  try {
+    const res = await fetch(`/api/geo/balik?lat=${lat}&lon=${lng}`);
+    const d = await res.json();
+    if (no !== permintaan) return; /* abaikan hasil lama kalau pin sudah digeser lagi */
+    if (!res.ok) throw new Error(d.error || "Alamat tidak ditemukan.");
+    if (d.alamat) form.elements.alamat.value = d.alamat;
+    if (d.provinsi) form.elements.prov.value = d.provinsi;
+    if (d.kota) form.elements.kota.value = d.kota;
+    if (d.kode_pos) form.elements.pos.value = d.kode_pos;
+    statusPeta(d.kode_pos ? "Alamat terisi otomatis. Periksa lalu lengkapi nomor rumah dan RT/RW." : "Alamat terisi otomatis. Kode pos belum ditemukan, isi manual. Lengkapi juga nomor rumah dan RT/RW.");
+  } catch (err) { if (no === permintaan) statusPeta(err.message); }
+}
+async function cariLokasi() {
+  const q = document.getElementById("cari-lokasi").value.trim(), daftar = document.getElementById("hasil-cari");
+  if (q.length < 3) { statusPeta("Ketik minimal 3 huruf untuk mencari."); return; }
+  statusPeta("Mencari..."); daftar.hidden = true;
+  try {
+    const res = await fetch("/api/geo/cari?q=" + encodeURIComponent(q));
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || "Pencarian gagal.");
+    if (!d.length) { statusPeta("Tempat tidak ditemukan. Coba kata kunci lain atau klik langsung di peta."); return; }
+    daftar.innerHTML = d.map((x, i) => `<li><button type="button" data-i="${i}">${esc(x.label)}</button></li>`).join("");
+    daftar.hidden = false; statusPeta("Pilih salah satu hasil.");
+    daftar.onclick = e => {
+      const b = e.target.closest("button"); if (!b) return;
+      const x = d[+b.dataset.i]; daftar.hidden = true;
+      taruhPin(x.lat, x.lon); pilihTitik(x.lat, x.lon);
+    };
+  } catch (err) { statusPeta(err.message); }
+}
+document.getElementById("btn-cari").addEventListener("click", cariLokasi);
+document.getElementById("cari-lokasi").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); cariLokasi(); } });
+document.getElementById("btn-lokasi").addEventListener("click", () => {
+  if (!navigator.geolocation) { statusPeta("Browser ini tidak mendukung lokasi. Pilih titik di peta."); return; }
+  statusPeta("Mengambil lokasi kamu...");
+  navigator.geolocation.getCurrentPosition(
+    p => { taruhPin(p.coords.latitude, p.coords.longitude); pilihTitik(p.coords.latitude, p.coords.longitude); },
+    () => statusPeta("Lokasi tidak bisa diambil. Izinkan akses lokasi di browser, atau pilih titik langsung di peta."),
+    {enableHighAccuracy: true, timeout: 10000});
+});
+const kurirDipilih = () => form.elements.kurir.value;
+function render() {
+  const r = ringkas(kurirDipilih());
+  if (!r.items.length) {
+    form.style.display = "none";
+    document.getElementById("kosong").innerHTML = '<p class="kosong">Keranjangmu masih kosong. <a class="biru" href="katalog.html">Mulai belanja</a></p>';
+    return;
+  }
+  document.getElementById("ringkasan").innerHTML = `<h3>Pesanan anda</h3>
+    ${r.items.map(i => `<div class="mini"><div class="foto-kecil"><img src="${i.p.gambar}" alt="${i.p.nama}"></div><div class="ket"><b>${i.p.nama}</b><span>${i.warna ? i.warna + " " : ""}x${i.qty}</span></div><b>${rp(i.p.harga * i.qty)}</b></div>`).join("")}
+    <div class="garis-h"></div>${barisRingkas(r)}
+    <button type="submit" class="btn penuh">Buat pesanan</button>`;
+}
+form.addEventListener("change", e => { if (e.target.name === "kurir") render(); });
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+  const fd = new FormData(form), items = Cart.get();
+  if (!items.length) return;
+  const tombol = form.querySelector("button[type=submit]");
+  tombol.disabled = true;
+  try {
+    const res = await fetch("/api/pesanan", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        nama: fd.get("nama"), whatsapp: fd.get("wa"), alamat: fd.get("alamat"), provinsi: fd.get("prov"), kota: fd.get("kota"),
+        kode_pos: fd.get("pos"), catatan: fd.get("catatan"), kurir: fd.get("kurir"), pembayaran: fd.get("bayar"),
+        lat: fd.get("lat"), lng: fd.get("lng"), voucher: (voucherAktif() || {}).kode || "", items: items.map(i => ({id: i.id, qty: i.qty, warna: i.warna}))
+      })
+    });
+    const d = await res.json();
+    if (res.status === 401) { window.user = null; wajibLogin("Sesi kamu berakhir. Silakan masuk lagi."); return; }
+    if (!res.ok) throw new Error(d.error || "Gagal membuat pesanan");
+    Cart.save([]); store.del("jeyshop_voucher");
+    location.href = "pesanan.html?kode=" + encodeURIComponent(d.kode);
+  } catch (err) { toast(err.message); tombol.disabled = false; }
+});
+onReady(() => {
+  if (!wajibLogin("Masuk dulu untuk checkout.")) return;
+  if (!form.elements.nama.value) form.elements.nama.value = window.user.nama;
+  render();
+  if (form.style.display !== "none") mulaiPeta();
+});
+</script>
+</body></html>

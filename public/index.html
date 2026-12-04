@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jeyshop - Aksesoris unik, dibuat dengan tangan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header id="navbar"></header>
+<main>
+  <section class="hero">
+    <div class="hero-teks">
+      <span class="lencana">Handmade untuk gayamu</span>
+      <h1>Aksesoris unik, dibuat dengan tangan</h1>
+      <p>Gelang, anting, dan hiasan rumah buatan pengrajin lokal. Setiap karya dibuat satu per satu.</p>
+      <div class="tombol">
+        <a class="btn" href="katalog.html">Belanja sekarang</a>
+        <a class="btn garis" href="katalog.html">Lihat koleksi</a>
+      </div>
+    </div>
+    <div class="foto-hero"><img src="images/baner_1.jpg" alt="Kalung manik dan kristal buatan tangan"></div>
+  </section>
+
+  <section class="bagian">
+    <h2>Belanja per kategori</h2>
+    <div class="kategori">
+      <a class="kat k1" href="katalog.html?kat=gelang"><b>Gelang</b><span>Rangkaian manik dan tali</span><em>Lihat koleksi</em></a>
+      <a class="kat k2" href="katalog.html?kat=anting"><b>Anting</b><span>Ringan, unik, dan manis</span><em>Lihat koleksi</em></a>
+      <a class="kat k3" href="katalog.html?kat=hiasan"><b>Hiasan rumah</b><span>Percantik ruangmu</span><em>Lihat koleksi</em></a>
+    </div>
+  </section>
+
+  <section class="bagian">
+    <div class="judul"><h2>Produk terlaris</h2><a href="katalog.html">Lihat semua</a></div>
+    <div class="grid" id="terlaris"></div>
+  </section>
+
+  <section class="untung">
+    <div><b>100% buatan tangan</b><span>Dirangkai satu per satu</span></div>
+    <div><b>Kirim ke seluruh Indonesia</b><span>Gratis ongkir min. Rp 100.000</span></div>
+    <div><b>Bisa custom dan kado</b><span>Tambahkan nama atau kartu ucapan</span></div>
+  </section>
+</main>
+<footer id="footer"></footer>
+<script src="js/app.js"></script>
+<script>onReady(() => { document.getElementById("terlaris").innerHTML = [1, 4, 6, 3].map(id => cari(id)).filter(Boolean).map(productCard).join(""); });</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Masuk - jeyshop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"></head>
+<body><header id="navbar"></header>
+<main class="auth">
+  <form class="kartu-b" id="form">
+    <h1>Masuk</h1>
+    <p class="abu" id="pesan">Masuk untuk berbelanja di jeyshop.</p>
+    <div class="galat" id="galat" role="alert" hidden></div>
+    <label class="f">Email<input name="email" type="email" required autocomplete="email" placeholder="nama@email.com"></label>
+    <label class="f">Password<input name="password" type="password" required autocomplete="current-password" placeholder="Password kamu"></label>
+    <label class="tampil"><input type="checkbox" id="lihat"> Tampilkan password</label>
+    <button class="btn penuh" type="submit">Masuk</button>
+    <p class="abu">Belum punya akun? <a id="ke-lain" href="daftar.html">Daftar sekarang</a></p>
+  </form>
+</main>
+<footer id="footer"></footer>
+<script src="js/app.js"></script>
+<script>
+const q = new URLSearchParams(location.search);
+/* Hanya izinkan kembali ke halaman toko sendiri (cegah pengalihan ke situs lain) */
+const tujuan = t => (/^[a-z0-9_-]+\.html(\?[^#\s]*)?$/i.test(t || "") && !/^(masuk|daftar)\.html/i.test(t)) ? t : "index.html";
+const kembali = tujuan(q.get("kembali"));
+if (q.get("pesan")) document.getElementById("pesan").textContent = q.get("pesan");
+const form = document.getElementById("form"), galat = document.getElementById("galat"), tombol = form.querySelector("button[type=submit]");
+const tampilGalat = t => { galat.textContent = t; galat.hidden = false; };
+document.getElementById("lihat").addEventListener("change", e => form.querySelectorAll("input[type=password]").forEach(i => i.type = e.target.checked ? "text" : "password"));
+onReady(() => { if (window.user) location.replace(kembali); });
+async function kirim(url, data) {
+  tombol.disabled = true; galat.hidden = true;
+  try {
+    const res = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)});
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || "Terjadi kesalahan.");
+    location.href = kembali;
+  } catch (err) { tampilGalat(err.message); tombol.disabled = false; }
+}
+document.getElementById("ke-lain").href = "daftar.html?kembali=" + encodeURIComponent(kembali);
+form.addEventListener("submit", e => {
+  e.preventDefault();
+  const fd = new FormData(form);
+  kirim("/api/masuk", {email: fd.get("email"), password: fd.get("password")});
+});
+</script>
+</body></html>
